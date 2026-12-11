@@ -113,7 +113,7 @@ void benchWifiBand(wifi_band_mode_t bandMode, BandResult& out) {
   out.assocMs = 0;
   out.rttMs = 0;
   out.throughputKbps = 0;
-  out.pktRate = n > 0 ? (n * 1000.0f / max(1u, scanMs)) : 0;
+  out.pktRate = n > 0 ? (n * 1000.0f / max<uint32_t>(1, scanMs)) : 0;
 
   Serial.printf("  Scan: %u ms | APs: %d | Best: %d dBm | Avg: %.1f dBm\n",
                 scanMs, n, bestRssi, out.avgRssi);
@@ -220,8 +220,8 @@ void benchBle() {
   resBle.nodesFound = total;
   resBle.avgRssi = total > 0 ? (float)rssiSum / total : -120.0f;
   resBle.bestRssi = bestRssi;
-  resBle.pktRate = total * 1000.0f / max(1u, scanMs);
-  resBle.throughputKbps = (totalBytes * 8.0f) / max(1u, scanMs); // kbps observed payload
+  resBle.pktRate = total * 1000.0f / max<uint32_t>(1, scanMs);
+  resBle.throughputKbps = (totalBytes * 8.0f) / max<uint32_t>(1, scanMs); // kbps observed payload
 
   Serial.printf("  Scan: %u ms | Devices: %d (BLE5: %d, BLE4: %d) | Best: %d dBm | Avg: %.1f dBm | %.1f dev/s\n",
                 scanMs, total, ble5, ble4, bestRssi, resBle.avgRssi, resBle.pktRate);
@@ -269,7 +269,7 @@ void benchIeee802154(uint32_t dwellPerChMs = 180) {
   resZigbee.avgRssi = i154ZigbeePkts > 0 ? (float)i154ZigbeeRssiSum / i154ZigbeePkts : -120.0f;
   resZigbee.bestRssi = i154ZigbeeBest;
   resZigbee.avgLqi = i154ZigbeePkts > 0 ? (int)(i154ZigbeeLqiSum / i154ZigbeePkts) : 0;
-  resZigbee.pktRate = i154ZigbeePkts * 1000.0f / max(1u, scanMs);
+  resZigbee.pktRate = i154ZigbeePkts * 1000.0f / max<uint32_t>(1, scanMs);
   resZigbee.throughputKbps = 250.0f; // IEEE 802.15.4 O-QPSK PHY rate
 
   resMatter.tested = true;
@@ -278,7 +278,7 @@ void benchIeee802154(uint32_t dwellPerChMs = 180) {
   resMatter.avgRssi = i154MatterPkts > 0 ? (float)i154MatterRssiSum / i154MatterPkts : -120.0f;
   resMatter.bestRssi = i154MatterBest;
   resMatter.avgLqi = i154MatterPkts > 0 ? (int)(i154MatterLqiSum / i154MatterPkts) : 0;
-  resMatter.pktRate = i154MatterPkts * 1000.0f / max(1u, scanMs);
+  resMatter.pktRate = i154MatterPkts * 1000.0f / max<uint32_t>(1, scanMs);
   resMatter.throughputKbps = 250.0f; // IEEE 802.15.4 O-QPSK PHY rate
 
   Serial.printf("  Sweep: %u ms | Zigbee: %lu pkts (avg %.1f dBm, LQI %d) | Thread/Matter: %lu pkts (avg %.1f dBm, LQI %d)\n",

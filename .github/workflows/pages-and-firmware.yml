@@ -1,0 +1,167 @@
+name: Build Firmware, Release & Deploy Pages
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-and-firmware"
+  cancel-in-progress: false
+
+jobs:
+  build-firmware:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: meta
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER=$(grep -E '#define FIRMWARE_VERSION' firmware/C5-Ether/C5-Ether.ino | sed -E 's/.*"([^"]+)".*/\1/')
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Built version: $VER"
+
+      - name: Install arduino-cli
+        uses: arduino/setup-arduino-cli@v2.1.0
+
+      - name: Cache Arduino ESP32 packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-esp32-c5-${{ runner.os }}
+
+      - name: Install esp32:esp32 core
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Compile SpectraC5 (min_spiffs 1.9MB OTA)
+        run: |
+          mkdir -p build
+          arduino-cli compile \
+            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
+            --output-dir build \
+            firmware/C5-Ether
+          ls -lh build/
+
+      - name: Compile Pinout-Finder & Band-Benchmark (verify)
+        run: |
+          mkdir -p build-utils
+          arduino-cli compile \
+            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
+            --output-dir build-utils \
+            firmware/Pinout-Finder
+          arduino-cli compile \
+            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
+            --output-dir build-utils \
+            firmware/Band-Benchmark
+
+      - name: Prepare web/firmware & release assets
+        run: |
+          mkdir -p web/firmware release-assets
+          BOOT_APP0=$(find ~/.arduino15/packages/esp32/hardware/esp32 -name "boot_app0.bin" | head -n 1)
+          cp build/C5-Ether.ino.bin web/firmware/SpectraC5.ino.bin
+          cp build/C5-Ether.ino.bootloader.bin web/firmware/SpectraC5.ino.bootloader.bin
+          cp build/C5-Ether.ino.partitions.bin web/firmware/SpectraC5.ino.partitions.bin
+          cp "$BOOT_APP0" web/firmware/boot_app0.bin
+
+          cp web/firmware/* release-assets/
+
+          BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          VER="${{ steps.meta.outputs.version }}"
+
+          cat > web/version.json <<EOF
+          {
+            "app": "SpectraC5",
+            "version": "$VER",
+            "board": "esp32-c5",
+            "partition": "min_spiffs",
+            "bin_url": "https://github.com/${{ github.repository }}/releases/latest/download/SpectraC5.ino.bin",
+            "pages_bin_url": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/firmware/SpectraC5.ino.bin",
+            "built_at": "$BUILT_AT"
+          }
+          EOF
+
+          cat > web/firmware/manifest.json <<EOF
+          {
+            "name": "SpectraC5 (ESP32-C5 Dual-Band)",
+            "version": "$VER",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-C5",
+                "parts": [
+                  { "path": "SpectraC5.ino.bootloader.bin", "offset": 0 },
+                  { "path": "SpectraC5.ino.partitions.bin", "offset": 32768 },
+                  { "path": "boot_app0.bin", "offset": 57344 },
+                  { "path": "SpectraC5.ino.bin", "offset": 65536 }
+                ]
+              }
+            ]
+          }
+          EOF
+
+      - name: Upload Release & Pages artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrac5-release-assets
+          path: release-assets/
+
+      - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: spectrac5-release-assets
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-assets/SpectraC5.ino.bin
+            release-assets/SpectraC5.ino.bootloader.bin
+            release-assets/SpectraC5.ino.partitions.bin
+            release-assets/boot_app0.bin
+
+  deploy-pages:
+    if: github.ref == 'refs/heads/main'
+    needs: build-firmware
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,9 @@
+{
+  "app": "SpectraC5",
+  "version": "0.2.0",
+  "board": "esp32-c5",
+  "partition": "min_spiffs",
+  "bin_url": "https://github.com/kreier/esp32c5/releases/latest/download/SpectraC5.ino.bin",
+  "pages_bin_url": "https://kreier.github.io/esp32c5/firmware/SpectraC5.ino.bin",
+  "built_at": "pending-ci"
+}

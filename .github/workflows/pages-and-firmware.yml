@@ -51,37 +51,34 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install esp32:esp32
 
-      - name: Compile SpectraC5 (min_spiffs 1.9MB OTA)
+      - name: Compile all ESP32-C5 firmwares (min_spiffs 1.9MB OTA)
         run: |
-          mkdir -p build
-          arduino-cli compile \
-            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
-            --output-dir build \
-            firmware/C5-Ether
-          ls -lh build/
-
-      - name: Compile Pinout-Finder & Band-Benchmark (verify)
-        run: |
-          mkdir -p build-utils
-          arduino-cli compile \
-            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
-            --output-dir build-utils \
-            firmware/Pinout-Finder
-          arduino-cli compile \
-            --fqbn "esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M" \
-            --output-dir build-utils \
-            firmware/Band-Benchmark
+          mkdir -p build-c5ether build-pinout build-bench
+          FQBN="esp32:esp32:esp32c5:CDCOnBoot=cdc,PartitionScheme=min_spiffs,FlashSize=4M"
+          arduino-cli compile --fqbn "$FQBN" --output-dir build-c5ether firmware/C5-Ether
+          arduino-cli compile --fqbn "$FQBN" --output-dir build-pinout  firmware/Pinout-Finder
+          arduino-cli compile --fqbn "$FQBN" --output-dir build-bench   firmware/Band-Benchmark
+          ls -lh build-c5ether/ build-pinout/ build-bench/
 
       - name: Prepare web/firmware & release assets
         run: |
           mkdir -p web/firmware release-assets
           BOOT_APP0=$(find ~/.arduino15/packages/esp32/hardware/esp32 -name "boot_app0.bin" | head -n 1)
-          cp build/C5-Ether.ino.bin web/firmware/SpectraC5.ino.bin
-          cp build/C5-Ether.ino.bootloader.bin web/firmware/SpectraC5.ino.bootloader.bin
-          cp build/C5-Ether.ino.partitions.bin web/firmware/SpectraC5.ino.partitions.bin
           cp "$BOOT_APP0" web/firmware/boot_app0.bin
 
-          cp web/firmware/* release-assets/
+          cp build-c5ether/C5-Ether.ino.bin            web/firmware/SpectraC5.ino.bin
+          cp build-c5ether/C5-Ether.ino.bootloader.bin web/firmware/SpectraC5.ino.bootloader.bin
+          cp build-c5ether/C5-Ether.ino.partitions.bin web/firmware/SpectraC5.ino.partitions.bin
+
+          cp build-pinout/Pinout-Finder.ino.bin            web/firmware/Pinout-Finder.ino.bin
+          cp build-pinout/Pinout-Finder.ino.bootloader.bin web/firmware/Pinout-Finder.ino.bootloader.bin
+          cp build-pinout/Pinout-Finder.ino.partitions.bin web/firmware/Pinout-Finder.ino.partitions.bin
+
+          cp build-bench/Band-Benchmark.ino.bin            web/firmware/Band-Benchmark.ino.bin
+          cp build-bench/Band-Benchmark.ino.bootloader.bin web/firmware/Band-Benchmark.ino.bootloader.bin
+          cp build-bench/Band-Benchmark.ino.partitions.bin web/firmware/Band-Benchmark.ino.partitions.bin
+
+          cp web/firmware/*.bin release-assets/
 
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           VER="${{ steps.meta.outputs.version }}"
@@ -98,6 +95,7 @@ jobs:
           }
           EOF
 
+          # ESP32-C5 bootloader offset is 0x2000 (8192)
           cat > web/firmware/manifest.json <<EOF
           {
             "name": "SpectraC5 (ESP32-C5 Dual-Band)",
@@ -107,10 +105,48 @@ jobs:
               {
                 "chipFamily": "ESP32-C5",
                 "parts": [
-                  { "path": "SpectraC5.ino.bootloader.bin", "offset": 0 },
+                  { "path": "SpectraC5.ino.bootloader.bin", "offset": 8192 },
                   { "path": "SpectraC5.ino.partitions.bin", "offset": 32768 },
                   { "path": "boot_app0.bin", "offset": 57344 },
                   { "path": "SpectraC5.ino.bin", "offset": 65536 }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          cat > web/firmware/manifest-pinout.json <<EOF
+          {
+            "name": "DIYmall ESP32-C5 Pinout-Finder",
+            "version": "$VER",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-C5",
+                "parts": [
+                  { "path": "Pinout-Finder.ino.bootloader.bin", "offset": 8192 },
+                  { "path": "Pinout-Finder.ino.partitions.bin", "offset": 32768 },
+                  { "path": "boot_app0.bin", "offset": 57344 },
+                  { "path": "Pinout-Finder.ino.bin", "offset": 65536 }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          cat > web/firmware/manifest-benchmark.json <<EOF
+          {
+            "name": "ESP32-C5 Multi-Band Benchmark",
+            "version": "$VER",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-C5",
+                "parts": [
+                  { "path": "Band-Benchmark.ino.bootloader.bin", "offset": 8192 },
+                  { "path": "Band-Benchmark.ino.partitions.bin", "offset": 32768 },
+                  { "path": "boot_app0.bin", "offset": 57344 },
+                  { "path": "Band-Benchmark.ino.bin", "offset": 65536 }
                 ]
               }
             ]
@@ -149,10 +185,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            release-assets/SpectraC5.ino.bin
-            release-assets/SpectraC5.ino.bootloader.bin
-            release-assets/SpectraC5.ino.partitions.bin
-            release-assets/boot_app0.bin
+            release-assets/*.bin
 
   deploy-pages:
     if: github.ref == 'refs/heads/main'

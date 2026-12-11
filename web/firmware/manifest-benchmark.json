@@ -1,0 +1,16 @@
+{
+  "name": "ESP32-C5 Multi-Band Benchmark",
+  "version": "0.2.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C5",
+      "parts": [
+        { "path": "Band-Benchmark.ino.bootloader.bin", "offset": 8192 },
+        { "path": "Band-Benchmark.ino.partitions.bin", "offset": 32768 },
+        { "path": "boot_app0.bin", "offset": 57344 },
+        { "path": "Band-Benchmark.ino.bin", "offset": 65536 }
+      ]
+    }
+  ]
+}

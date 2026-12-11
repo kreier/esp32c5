@@ -273,23 +273,30 @@
     <main id="view-flash" class="view">
       <section class="flash-card">
         <div class="flash-box">
-          <h3>Flash ESP32-C5 over USB</h3>
+          <h3>Flash ESP32-C5 Firmware over USB</h3>
           <p>
-            Initial flashing (or switching to the <strong>1.9 MB <code>min_spiffs</code> OTA layout</strong>) can be done directly from Chrome or Edge over USB-C.
+            Flash any of the three ESP32-C5 firmwares directly from Chrome or Edge over USB-C
+            (uses the <strong>1.9 MB <code>min_spiffs</code> OTA layout</strong> with ESP32-C5 bootloader at <code>0x2000</code>).
           </p>
-          <div style="margin:16px 0;">
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;">
             <esp-web-install-button manifest="firmware/manifest.json">
-              <button slot="activate" class="btn">Install SpectraC5 over USB</button>
+              <button slot="activate" class="btn">Install SpectraC5 (C5-Ether)</button>
               <span slot="unsupported" style="color:#fca5a5;font-size:0.85rem;">
                 Web Serial is required. Please open this page in desktop Chrome or Edge.
               </span>
+            </esp-web-install-button>
+            <esp-web-install-button manifest="firmware/manifest-pinout.json">
+              <button slot="activate" class="btn btn-sec">Install Pinout-Finder</button>
+            </esp-web-install-button>
+            <esp-web-install-button manifest="firmware/manifest-benchmark.json">
+              <button slot="activate" class="btn btn-purple">Install Band-Benchmark</button>
             </esp-web-install-button>
           </div>
           <p id="latestVersionInfo" class="mono">Checking latest release metadata...</p>
           <ol>
             <li>Plug your ESP32-C5 board into USB-C.</li>
-            <li>If the port doesn't appear, hold <strong>BOOT (GPIO28)</strong>, tap <strong>RST</strong>, then release BOOT.</li>
-            <li>Click <strong>Install SpectraC5 over USB</strong> and choose the USB JTAG/serial debug unit.</li>
+            <li>If the port keeps disconnecting/resetting every ~2s, hold <strong>BOOT (GPIO28)</strong>, tap <strong>RST</strong>, then release BOOT to lock it into Download Mode.</li>
+            <li>Click the firmware button above and select the USB JTAG/serial debug unit.</li>
           </ol>
         </div>
 

@@ -3,15 +3,24 @@
 ![GitHub License](https://img.shields.io/github/license/kreier/esp32-c5)
 ![GitHub Release](https://img.shields.io/github/v/release/kreier/esp32-c5)
 
-Projects with the dual-band 2.4G and 5G Wifi6 board single core RISC-V ESP32-C5
+Projects with the dual-band 2.4G and 5G Wifi6 board single core RISC-V ESP32-C5. I have a Waveshare KIT N32R8-M and two Mini with 384 kB RAM and 4MB Flash.
 
 ## Pin definition
+
+### Waveshare ESP32-C5-WIFI6-KIT N32R8-M
 
 - BOOT on GPIO28
 - BAT_ADC over 200K/100K to GPIO6
 - RGB LED on GPIO27 as WS2812B-0807
 - Red LED when power 3.3 Volt
 - Red LED when battery present with 3K resistor
+
+### diymalls.com ESP32-C5 Mini v1.0
+
+- BOOT on
+- blue LED on GPIO29
+- Red LED when power 3.3 Volt
+- Antenna Switch on Pin GPIO26
 
 ## Reference repository
 
@@ -20,13 +29,20 @@ Projects with the dual-band 2.4G and 5G Wifi6 board single core RISC-V ESP32-C5
 - [Schematic](https://files.waveshare.com/wiki/ESP32-C5-WIFI6-KIT-NXRX/ESP32-C5-WIFI6-KIT-NXRX-Schematic.pdf) ([local copy](docs/ESP32-C5-WIFI6-KIT-NXRX-Schematic.pdf))
 
 
-## Images
+## Images ESP32-C5-WIFI6-KIT
 
 ![Details](docs/ESP32-C5-WIFI6-KIT-N16R8-details-13.jpg)
 
 ![Details pins](docs/ESP32-C5-WIFI6-KIT-N16R8-details-inter.jpg)
 
 ![Details schematic](docs/ESP32-C5-WIFI6-KIT-N16R8-details-11.jpg)
+
+## Images diymalls.com ESP32-C5 Mini v1.0
+
+![Front](docs/esp32c5_Mini_front.jpg)
+
+![Back](docs/esp32c5_Mini_back.jpg)
+
 
 ## Features
 

@@ -17,7 +17,7 @@ Projects, firmware, and tools for the **ESP32-C5** (RISC-V single-core 240 MHz d
 | **MCU** | ESP32-C5-WROOM-1 (32-bit RISC-V @ 240 MHz) | ESP32-C5 (32-bit RISC-V @ 240 MHz) |
 | **Memory** | 384 KB SRAM, 8 MB PSRAM, 32 MB Flash | 384 KB SRAM, 4 MB Flash |
 | **Radios** | Dual-band **2.4 GHz & 5 GHz Wi-Fi 6**, BLE 5.x, IEEE 802.15.4 (Zigbee 3.0 / Thread / Matter) | Dual-band **2.4 GHz & 5 GHz Wi-Fi 6**, BLE 5.x, IEEE 802.15.4 |
-| **Onboard LED** | **GPIO27** (WS2812B-0807 RGB LED) + Power/Charge Red LEDs | Blue LED (suspected **GPIO29** — verify with `Pinout-Finder`) + Red 3.3V LED |
+| **Onboard LED** | **GPIO27** (WS2812B-0807 RGB LED) + Power/Charge Red LEDs | **GPIO23** (Blue LED, active-LOW: `LOW`=ON, `HIGH`=OFF; no RGB LED) + Red 3.3V LED |
 | **BOOT / Switch** | **GPIO28** (Active LOW, internal pull-up) | Verify with `firmware/Pinout-Finder/` |
 | **Other** | BAT_ADC (200K/100K) on **GPIO6**, USB-C, LiPo charger | Antenna Switch suspected on **GPIO26** |
 | **Partition Scheme** | `min_spiffs` — Minimal SPIFFS (**1.9 MB × 2 OTA** app slots, 128 KB SPIFFS) | `min_spiffs` — Minimal SPIFFS (**1.9 MB × 2 OTA** app slots) |

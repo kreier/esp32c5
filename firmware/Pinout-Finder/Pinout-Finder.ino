@@ -21,6 +21,10 @@ static const int CANDIDATE_PINS[] = {
 };
 static const int NUM_CANDIDATES = sizeof(CANDIDATE_PINS) / sizeof(CANDIDATE_PINS[0]);
 
+// Remaining unexposed/internal candidates for RF antenna switch (excludes 0..12, 13-14 USB, 15-22 Flash, 23 Blue LED)
+static const int RF_SW_CANDIDATES[] = { 24, 25, 26, 27, 28 };
+static const int NUM_RF_SW_CANDIDATES = sizeof(RF_SW_CANDIDATES) / sizeof(RF_SW_CANDIDATES[0]);
+
 enum FinderMode {
   MODE_WATCH_INPUTS,
   MODE_AUTO_LED,
@@ -64,7 +68,8 @@ void printHelp() {
   Serial.println("  l       - Manual LED step mode (use 'n' next / 'p' prev)");
   Serial.println("  n / p   - Next / Previous GPIO in manual LED mode");
   Serial.println("  t <pin> - Toggle a specific GPIO (HIGH -> LOW -> WS2812 -> OFF)");
-  Serial.println("  w <pin> - Test RF Antenna Switch <pin> (LOW vs HIGH Wi-Fi RSSI)");
+  Serial.println("  w <pin> - Test RF Antenna Switch <pin> (LOW vs HIGH, 2.4G & 5G RSSI)");
+  Serial.println("  r       - Sweep remaining RF switch pins (GPIO 24, 25, 26, 27, 28)");
   Serial.println("  i       - Print current state of all safe candidate GPIOs");
   Serial.println("  h       - Show this help menu");
   Serial.println("================================================================\n");
@@ -116,29 +121,45 @@ void testAntennaSwitch(int pin) {
   WiFi.mode(WIFI_STA);
   WiFi.setBandMode(WIFI_BAND_MODE_AUTO);
   WiFi.disconnect();
-  delay(100);
+  delay(80);
 
   pinMode(pin, OUTPUT);
 
   for (int state = 0; state <= 1; state++) {
     digitalWrite(pin, state);
-    delay(50);
+    delay(60);
     int n = WiFi.scanNetworks(false, true, false, 120);
-    int sumRssi = 0;
-    int bestRssi = -120;
+    int n2g = 0, n5g = 0;
+    int sum2g = 0, sum5g = 0;
+    int best2g = -120, best5g = -120;
     for (int i = 0; i < n; i++) {
+      int ch = WiFi.channel(i);
       int r = WiFi.RSSI(i);
-      sumRssi += r;
-      if (r > bestRssi) bestRssi = r;
+      if (ch <= 14) {
+        n2g++; sum2g += r;
+        if (r > best2g) best2g = r;
+      } else {
+        n5g++; sum5g += r;
+        if (r > best5g) best5g = r;
+      }
     }
-    float avgRssi = n > 0 ? (float)sumRssi / n : -120.0f;
-    Serial.printf("  GPIO%d = %-4s -> APs: %2d | Best RSSI: %4d dBm | Avg RSSI: %5.1f dBm\n",
-                  pin, state ? "HIGH" : "LOW", n, bestRssi, avgRssi);
+    Serial.printf("  GPIO%-2d = %-4s -> 2.4G: %2d APs (best %4d, avg %5.1f) | 5G: %2d APs (best %4d, avg %5.1f)\n",
+                  pin, state ? "HIGH" : "LOW",
+                  n2g, best2g, n2g > 0 ? (float)sum2g / n2g : -120.0f,
+                  n5g, best5g, n5g > 0 ? (float)sum5g / n5g : -120.0f);
     WiFi.scanDelete();
   }
 
   pinMode(pin, usePullDown ? INPUT_PULLDOWN : INPUT_PULLUP);
-  Serial.println("If one state shows significantly better RSSI/APs, that GPIO is your RF switch!\n");
+}
+
+void sweepRfSwitchCandidates() {
+  Serial.println("\n[RF Switch Sweep: Testing GPIO 24, 25, 26, 27, 28 (LOW vs HIGH)]");
+  Serial.println("Look for a pin where LOW vs HIGH causes a big RSSI/AP drop on 2.4G, 5G, or both:");
+  for (int i = 0; i < NUM_RF_SW_CANDIDATES; i++) {
+    testAntennaSwitch(RF_SW_CANDIDATES[i]);
+  }
+  Serial.println("[RF Switch Sweep Complete]\n");
 }
 
 void stepAutoLed() {
@@ -236,6 +257,8 @@ void handleSerial() {
   } else if (c == 'w') {
     int pin = cmd.substring(1).toInt();
     testAntennaSwitch(pin);
+  } else if (c == 'r') {
+    sweepRfSwitchCandidates();
   } else if (c == 'i') {
     printPinStates();
   }

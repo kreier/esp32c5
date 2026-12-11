@@ -24,10 +24,10 @@ Reference links:
 
 ## DIYmall ESP32-C5 Mini v1.0
 
-Suspected pinout (use `firmware/Pinout-Finder/` to confirm):
-- **Blue LED:** suspected `GPIO29` (or `GPIO27` / `GPIO8`)
-- **Antenna Switch:** suspected `GPIO26`
-- **BOOT / Switch:** verify with `Pinout-Finder`
+- **Blue LED:** **GPIO23** (active-LOW: `LOW` = ON, `HIGH` = OFF; no RGB LED)
+- **Red Power LED:** 3.3 V rail
+- **Antenna Switch:** suspected `GPIO24`–`GPIO28` (use `r` in `Pinout-Finder` to sweep)
+- **BOOT / Switch:** verify with `s` in `Pinout-Finder`
 
 ![Front](esp32c5_Mini_front.jpg)
 
